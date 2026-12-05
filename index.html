@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#071b38" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>cmd ai</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(160deg, #051329 0%, #0b2c54 48%, #1d6fa5 82%, #56b4e9 100%);
+      --surface: rgba(8, 26, 54, 0.78);
+      --surface-2: rgba(15, 45, 88, 0.86);
+      --text: #f0f9ff;
+      --muted: #bae6fd;
+      --border: rgba(186, 230, 253, 0.24);
+      --accent: #38bdf8;
+      --accent-text: #041527;
+      --danger: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg-gradient) fixed;
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px 96px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 14px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn,
+    input,
+    textarea {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .status-bar {
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      backdrop-filter: blur(12px);
+    }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+    }
+
+    .item-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .item-title {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .item-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 18px;
+      color: var(--muted);
+    }
+
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      font-size: 1.5rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 24px rgba(2, 12, 27, 0.45);
+      z-index: 20;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 10, 24, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #091d3b;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      color: var(--text);
+    }
+
+    .modal h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+    }
+
+    .field textarea {
+      min-height: 130px;
+      resize: vertical;
+    }
+
+    .ocr-preview-wrap {
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .ocr-preview-wrap.visible {
+      display: block;
+    }
+
+    .ocr-preview-img {
+      display: block;
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: var(--surface-2);
+    }
+
+    .ocr-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-row">
+        <button id="backBtn" class="btn btn-sm" style="display: none;" type="button">← Books</button>
+        <h1 id="viewTitle" class="brand-title">cmd ai</h1>
+      </div>
+
+      <div class="controls-row">
+        <button id="scanOcrBtn" class="btn btn-sm" type="button">Scan / OCR</button>
+        <button id="newItemBtn" class="btn btn-primary btn-sm" type="button">+ New Book</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar">Ready</div>
+    <main id="contentArea" class="list"></main>
+  </div>
+
+  <button id="fabBtn" class="btn btn-primary fab" type="button" aria-label="Add item">+</button>
+
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display: none;" />
+  <input id="galleryInput" type="file" accept="image/*" style="display: none;" />
+
+  <!-- Create / Edit Modal -->
+  <div id="formModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+    <div class="modal">
+      <h2 id="formModalTitle">Edit Item</h2>
+      <form id="itemForm">
+        <div id="titleField" class="field">
+          <label for="itemTitleInput">Title</label>
+          <input id="itemTitleInput" type="text" required />
+        </div>
+        <div id="contentField" class="field" style="display: none;">
+          <label for="itemContentInput">Page Content</label>
+          <textarea id="itemContentInput"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelFormBtn" class="btn" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fast Streaming OCR Modal -->
+  <div id="ocrModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ocrModalTitle">
+    <div class="modal">
+      <h2 id="ocrModalTitle">cmd ai — Fast OCR</h2>
+      <p class="item-sub" style="margin-bottom: 10px;">
+        Snap or pick an image to auto-compress and stream text extraction.
+      </p>
+
+      <div class="ocr-actions-row">
+        <button id="pickCameraBtn" class="btn btn-sm" type="button">Take Photo</button>
+        <button id="pickGalleryBtn" class="btn btn-sm" type="button">Choose Image</button>
+        <button id="reScanBtn" class="btn btn-primary btn-sm" type="button" disabled>Re-Scan</button>
+      </div>
+
+      <div id="ocrPreviewWrap" class="ocr-preview-wrap">
+        <img id="ocrPreviewImg" class="ocr-preview-img" alt="Selected scan preview" />
+      </div>
+
+      <div class="field">
+        <label for="ocrTitleInput">Page Title</label>
+        <input id="ocrTitleInput" type="text" placeholder="Scanned Page" />
+      </div>
+
+      <div class="field">
+        <label for="ocrResultTextarea">Extracted Text</label>
+        <textarea id="ocrResultTextarea" placeholder="Extracted text streams here..."></textarea>
+      </div>
+
+      <div id="ocrStatusText" class="item-sub">Select a photo or image to start.</div>
+
+      <div class="modal-footer">
+        <button id="closeOcrBtn" class="btn" type="button">Close</button>
+        <button id="saveOcrAsNewPageBtn" class="btn" type="button" disabled>Save as New Page</button>
+        <button id="saveOcrToPageBtn" class="btn btn-primary" type="button" disabled>Save to Page</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal">
+      <h2 id="confirmModalTitle">Confirm Delete</h2>
+      <p id="confirmMessage" class="item-sub"></p>
+      <div class="modal-footer">
+        <button id="cancelDeleteBtn" class="btn" type="button">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./env.js"></script>
+  <script>
+    const backBtn = document.getElementById("backBtn");
+    const viewTitle = document.getElementById("viewTitle");
+    const scanOcrBtn = document.getElementById("scanOcrBtn");
+    const newItemBtn = document.getElementById("newItemBtn");
+    const fabBtn = document.getElementById("fabBtn");
+    const statusBar = document.getElementById("statusBar");
+    const contentArea = document.getElementById("contentArea");
+
+    const formModal = document.getElementById("formModal");
+    const formModalTitle = document.getElementById("formModalTitle");
+    const itemForm = document.getElementById("itemForm");
+    const titleField = document.getElementById("titleField");
+    const contentField = document.getElementById("contentField");
+    const itemTitleInput = document.getElementById("itemTitleInput");
+    const itemContentInput = document.getElementById("itemContentInput");
+    const cancelFormBtn = document.getElementById("cancelFormBtn");
+
+    const ocrModal = document.getElementById("ocrModal");
+    const cameraInput = document.getElementById("cameraInput");
+    const galleryInput = document.getElementById("galleryInput");
+    const pickCameraBtn = document.getElementById("pickCameraBtn");
+    const pickGalleryBtn = document.getElementById("pickGalleryBtn");
+    const reScanBtn = document.getElementById("reScanBtn");
+    const ocrPreviewWrap = document.getElementById("ocrPreviewWrap");
+    const ocrPreviewImg = document.getElementById("ocrPreviewImg");
+    const ocrTitleInput = document.getElementById("ocrTitleInput");
+    const ocrResultTextarea = document.getElementById("ocrResultTextarea");
+    const ocrStatusText = document.getElementById("ocrStatusText");
+    const closeOcrBtn = document.getElementById("closeOcrBtn");
+    const saveOcrAsNewPageBtn = document.getElementById("saveOcrAsNewPageBtn");
+    const saveOcrToPageBtn = document.getElementById("saveOcrToPageBtn");
+
+    const confirmModal = document.getElementById("confirmModal");
+    const confirmModalTitle = document.getElementById("confirmModalTitle");
+    const confirmMessage = document.getElementById("confirmMessage");
+    const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
+    const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+    let activeBook = null;
+    let booksCache = [];
+    let pagesCache = [];
+    let modalState = null;
+    let pendingDeleteFn = null;
+
+    let selectedImageBase64 = "";
+    let selectedImageMimeType = "image/jpeg";
+    let ocrTargetPage = null;
+
+    function getEnvConfig() {
+      const env = window.CMD_AI_ENV || {};
+      return {
+        supabaseUrl: env.SUPABASE_URL || "",
+        supabaseAnonKey: env.SUPABASE_ANON_KEY || "",
+        geminiApiKey: env.GEMINI_API_KEY || ""
+      };
+    }
+
+    function setStatus(msg) {
+      statusBar.textContent = msg;
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function createSharedSupabaseClient() {
+      const { supabaseUrl, supabaseAnonKey } = getEnvConfig();
+      if (!supabaseUrl || !supabaseAnonKey || !window.supabase) {
+        setStatus("Missing SUPABASE_URL or SUPABASE_ANON_KEY in env.js.");
+        return null;
+      }
+
+      if (!window.__cmdAiSupabaseClient) {
+        window.__cmdAiSupabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false
+          }
+        });
+      }
+      return window.__cmdAiSupabaseClient;
+    }
+
+    const db = createSharedSupabaseClient();
+
+    // --- MODALS ---
+    function openFormModal(config) {
+      modalState = config;
+      formModalTitle.textContent = config.heading;
+      titleField.style.display = config.showTitle ? "grid" : "none";
+      contentField.style.display = config.showContent ? "grid" : "none";
+      itemTitleInput.required = Boolean(config.showTitle);
+      itemTitleInput.value = config.titleValue ?? "";
+      itemContentInput.value = config.contentValue ?? "";
+      formModal.classList.add("open");
+      if (config.showTitle) itemTitleInput.focus();
+      else itemContentInput.focus();
+    }
+
+    function closeFormModal() {
+      modalState = null;
+      formModal.classList.remove("open");
+    }
+
+    function openConfirmModal(heading, message, onConfirm) {
+      confirmModalTitle.textContent = heading;
+      confirmMessage.textContent = message;
+      pendingDeleteFn = onConfirm;
+      confirmModal.classList.add("open");
+    }
+
+    function closeConfirmModal() {
+      pendingDeleteFn = null;
+      confirmModal.classList.remove("open");
+    }
+
+    cancelFormBtn.addEventListener("click", closeFormModal);
+    cancelDeleteBtn.addEventListener("click", closeConfirmModal);
+    formModal.addEventListener("click", (e) => {
+      if (e.target === formModal) closeFormModal();
+    });
+    confirmModal.addEventListener("click", (e) => {
+      if (e.target === confirmModal) closeConfirmModal();
+    });
+
+    itemForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!modalState || !db) return;
+      try {
+        setStatus("Saving...");
+        await modalState.onSubmit({
+          title: itemTitleInput.value.trim(),
+          content: itemContentInput.value
+        });
+        closeFormModal();
+      } catch (err) {
+        setStatus(err.message || "Save failed.");
+        alert(err.message || "Save failed.");
+      }
+    });
+
+    confirmDeleteBtn.addEventListener("click", async () => {
+      if (!pendingDeleteFn || !db) return;
+      try {
+        setStatus("Deleting...");
+        await pendingDeleteFn();
+        closeConfirmModal();
+      } catch (err) {
+        setStatus(err.message || "Delete failed.");
+        alert(err.message || "Delete failed.");
+      }
+    });
+
+    // --- FAST COMPRESSION + STREAMING OCR ---
+    function compressImageForOcr(file, maxDimension = 1280, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          let { width, height } = img;
+          if (width > maxDimension || height > maxDimension) {
+            if (width > height) {
+              height = Math.round((height * maxDimension) / width);
+              width = maxDimension;
+            } else {
+              width = Math.round((width * maxDimension) / height);
+              height = maxDimension;
+            }
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          const base64 = dataUrl.split(",")[1];
+          resolve({ dataUrl, base64, mimeType: "image/jpeg" });
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("Could not decode image."));
+        };
+
+        img.src = objectUrl;
+      });
+    }
+
+    async function streamGeminiOcr(base64Data, mimeType, onChunk) {
+      const { geminiApiKey } = getEnvConfig();
+      if (!geminiApiKey) {
+        throw new Error("Missing GEMINI_API_KEY in env.js.");
+      }
+
+      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-neon"];
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: "Transcribe all visible text in this image accurately. Keep line breaks and structure. Return only the extracted text."
+              },
+              {
+                inlineData: {
+                  mimeType,
+                  data: base64Data
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: 2048
+        }
+      };
+
+      let lastError = null;
+
+      for (const model of models) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(geminiApiKey)}`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok || !res.body) {
+          const errBody = await res.text().catch(() => "");
+          lastError = new Error(`OCR error (${res.status}): ${errBody || res.statusText}`);
+          continue;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        let fullText = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const jsonStr = trimmed.slice(5).trim();
+            if (!jsonStr || jsonStr === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const chunk = parsed?.candidates?.[0]?.content?.parts
+                ?.map((p) => p?.text || "")
+                .join("");
+              if (chunk) {
+                fullText += chunk;
+                onChunk(fullText);
+              }
+            } catch (_) {}
+          }
+        }
+
+        if (fullText.trim()) return fullText.trim();
+        lastError = new Error("No text detected in image.");
+      }
+
+      throw lastError || new Error("OCR failed.");
+    }
+
+    function syncOcrSaveButtons() {
+      const hasText = Boolean(ocrResultTextarea.value.trim());
+      const hasBook = Boolean(activeBook);
+      saveOcrAsNewPageBtn.disabled = !hasText || !hasBook;
+      saveOcrToPageBtn.disabled = !hasText || !hasBook || !ocrTargetPage;
+      saveOcrToPageBtn.textContent = ocrTargetPage
+        ? `Save to "${ocrTargetPage.title || "Page"}"`
+        : "Save to Page";
+    }
+
+    function openOcrModal(targetPage = null) {
+      ocrTargetPage = targetPage;
+      selectedImageBase64 = "";
+      selectedImageMimeType = "image/jpeg";
+      ocrPreviewImg.src = "";
+      ocrPreviewWrap.classList.remove("visible");
+      reScanBtn.disabled = true;
+      ocrTitleInput.value = targetPage
+        ? (targetPage.title || "Scanned Page")
+        : `Scanned Page ${pagesCache.length + 1}`;
+      ocrResultTextarea.value = "";
+      ocrStatusText.textContent = activeBook
+        ? "Snap a photo or choose an image to scan immediately."
+        : "Open a book first to save scanned text into a page.";
+      syncOcrSaveButtons();
+      ocrModal.classList.add("open");
+    }
+
+    function closeOcrModal() {
+      ocrModal.classList.remove("open");
+    }
+
+    closeOcrBtn.addEventListener("click", closeOcrModal);
+    ocrModal.addEventListener("click", (e) => {
+      if (e.target === ocrModal) closeOcrModal();
+    });
+    ocrResultTextarea.addEventListener("input", syncOcrSaveButtons);
+
+    scanOcrBtn.addEventListener("click", async () => {
+      if (!activeBook && booksCache.length) {
+        await loadPages(booksCache[0]);
+      }
+      openOcrModal(null);
+    });
+
+    pickCameraBtn.addEventListener("click", () => {
+      cameraInput.value = "";
+      cameraInput.click();
+    });
+
+    pickGalleryBtn.addEventListener("click", () => {
+      galleryInput.value = "";
+      galleryInput.click();
+    });
+
+    async function runStreamOcrNow() {
+      if (!selectedImageBase64) return;
+      reScanBtn.disabled = true;
+      ocrResultTextarea.value = "";
+      ocrStatusText.textContent = "Streaming text...";
+      setStatus("Scanning...");
+      const start = performance.now();
+
+      try {
+        await streamGeminiOcr(selectedImageBase64, selectedImageMimeType, (partial) => {
+          ocrResultTextarea.value = partial;
+          syncOcrSaveButtons();
+        });
+        const elapsed = ((performance.now() - start) / 1000).toFixed(2);
+        ocrStatusText.textContent = `Extracted in ${elapsed}s.`;
+        setStatus(`OCR done in ${elapsed}s.`);
+        syncOcrSaveButtons();
+      } catch (err) {
+        ocrStatusText.textContent = err.message;
+        setStatus(err.message);
+        alert(err.message);
+      } finally {
+        reScanBtn.disabled = false;
+      }
+    }
+
+    async function handleImagePicked(file) {
+      if (!file) return;
+      try {
+        ocrStatusText.textContent = "Compressing image...";
+        const compressed = await compressImageForOcr(file, 1280, 0.75);
+        selectedImageBase64 = compressed.base64;
+        selectedImageMimeType = compressed.mimeType;
+        ocrPreviewImg.src = compressed.dataUrl;
+        ocrPreviewWrap.classList.add("visible");
+        reScanBtn.disabled = false;
+        await runStreamOcrNow();
+      } catch (err) {
+        ocrStatusText.textContent = err.message;
+      }
+    }
+
+    cameraInput.addEventListener("change", (e) => handleImagePicked(e.target.files?.[0]));
+    galleryInput.addEventListener("change", (e) => handleImagePicked(e.target.files?.[0]));
+    reScanBtn.addEventListener("click", runStreamOcrNow);
+
+    saveOcrAsNewPageBtn.addEventListener("click", async () => {
+      if (!db || !activeBook) return;
+      const title = ocrTitleInput.value.trim() || `Scanned Page ${pagesCache.length + 1}`;
+      const content = ocrResultTextarea.value.trim();
+      if (!content) return;
+
+      try {
+        setStatus("Saving page...");
+        const { error } = await db.from("pages").insert([{ book_id: activeBook.id, title, content }]);
+        if (error) throw new Error(`Error creating page: ${error.message}`);
+        closeOcrModal();
+        await loadPages(activeBook);
+      } catch (err) {
+        setStatus(err.message);
+        alert(err.message);
+      }
+    });
+
+    saveOcrToPageBtn.addEventListener("click", async () => {
+      if (!db || !activeBook || !ocrTargetPage) return;
+      const title = ocrTitleInput.value.trim() || ocrTargetPage.title || "Scanned Page";
+      const scanned = ocrResultTextarea.value.trim();
+      if (!scanned) return;
+
+      const updatedContent = ocrTargetPage.content
+        ? `${ocrTargetPage.content}\n\n${scanned}`
+        : scanned;
+
+      try {
+        setStatus("Updating page...");
+        const { error } = await db
+          .from("pages")
+          .update({ title, content: updatedContent })
+          .eq("id", ocrTargetPage.id);
+        if (error) throw new Error(`Error updating page: ${error.message}`);
+        closeOcrModal();
+        await loadPages(activeBook);
+      } catch (err) {
+        setStatus(err.message);
+        alert(err.message);
+      }
+    });
+
+    // --- BOOKS CRUD ---
+    async function loadBooks() {
+      activeBook = null;
+      backBtn.style.display = "none";
+      viewTitle.textContent = "cmd ai — Books";
+      newItemBtn.textContent = "+ New Book";
+
+      if (!db) return;
+      setStatus("Loading books...");
+
+      const { data, error } = await db
+        .from("books")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        setStatus(`Error loading books: ${error.message}`);
+        return;
+      }
+
+      booksCache = data || [];
+      setStatus(`${booksCache.length} book(s)`);
+      renderBooks();
+    }
+
+    function renderBooks() {
+      if (!booksCache.length) {
+        contentArea.innerHTML = `
+          <div class="card empty">
+            <p class="item-title">No books yet</p>
+            <p class="item-sub">Tap "+ New Book" or "+" to get started.</p>
+          </div>
+        `;
+        return;
+      }
+
+      contentArea.innerHTML = booksCache
+        .map(
+          (book) => `
+          <div class="item">
+            <div class="item-main" data-open-book="${escapeHtml(book.id)}">
+              <h3 class="item-title">${escapeHtml(book.title || "Untitled Book")}</h3>
+              <p class="item-sub">Tap to open pages</p>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm" type="button" data-edit-book="${escapeHtml(book.id)}">Edit</button>
+              <button class="btn btn-danger btn-sm" type="button" data-delete-book="${escapeHtml(book.id)}">Delete</button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      contentArea.querySelectorAll("[data-open-book]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const book = booksCache.find((b) => String(b.id) === String(el.dataset.openBook));
+          if (book) loadPages(book);
+        });
+      });
+
+      contentArea.querySelectorAll("[data-edit-book]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const book = booksCache.find((b) => String(b.id) === String(btn.dataset.editBook));
+          if (!book) return;
+          openFormModal({
+            heading: "Edit Book",
+            showTitle: true,
+            showContent: false,
+            titleValue: book.title || "",
+            onSubmit: async ({ title }) => {
+              if (!title) throw new Error("Book title is required.");
+              const { error } = await db.from("books").update({ title }).eq("id", book.id);
+              if (error) throw new Error(`Error updating book: ${error.message}`);
+              await loadBooks();
+            }
+          });
+        });
+      });
+
+      contentArea.querySelectorAll("[data-delete-book]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const book = booksCache.find((b) => String(b.id) === String(btn.dataset.deleteBook));
+          if (!book) return;
+          openConfirmModal(
+            "Delete Book",
+            `Delete "${book.title || "this book"}" and all of its pages?`,
+            async () => {
+              const { error } = await db.from("books").delete().eq("id", book.id);
+              if (error) throw new Error(`Error deleting book: ${error.message}`);
+              await loadBooks();
+            }
+          );
+        });
+      });
+    }
+
+    async function createBook(title) {
+      if (!title) throw new Error("Book title is required.");
+      const { error } = await db.from("books").insert([{ title }]);
+      if (error) throw new Error(`Error creating book: ${error.message}`);
+      await loadBooks();
+    }
+
+    // --- PAGES CRUD ---
+    async function loadPages(book) {
+      activeBook = book;
+      backBtn.style.display = "inline-block";
+      viewTitle.textContent = book.title || "Pages";
+      newItemBtn.textContent = "+ New Page";
+
+      if (!db) return;
+      setStatus("Loading pages...");
+
+      const { data, error } = await db
+        .from("pages")
+        .select("*")
+        .eq("book_id", book.id)
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        setStatus(`Error loading pages: ${error.message}`);
+        return;
+      }
+
+      pagesCache = data || [];
+      setStatus(`${pagesCache.length} page(s) in "${book.title || "Book"}"`);
+      renderPages();
+    }
+
+    function renderPages() {
+      if (!pagesCache.length) {
+        contentArea.innerHTML = `
+          <div class="card empty">
+            <p class="item-title">No pages yet</p>
+            <p class="item-sub">Tap "+ New Page", "Scan / OCR", or "+" to add a page.</p>
+          </div>
+        `;
+        return;
+      }
+
+      contentArea.innerHTML = pagesCache
+        .map(
+          (page, idx) => `
+          <div class="item">
+            <div class="item-main">
+              <h3 class="item-title">${escapeHtml(page.title || `Page ${idx + 1}`)}</h3>
+              <p class="item-sub">${escapeHtml(page.content || "(Empty page)")}</p>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm" type="button" data-ocr-page="${escapeHtml(page.id)}">OCR</button>
+              <button class="btn btn-sm" type="button" data-edit-page="${escapeHtml(page.id)}">Edit</button>
+              <button class="btn btn-danger btn-sm" type="button" data-delete-page="${escapeHtml(page.id)}">Delete</button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      contentArea.querySelectorAll("[data-ocr-page]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const page = pagesCache.find((p) => String(p.id) === String(btn.dataset.ocrPage));
+          if (page) openOcrModal(page);
+        });
+      });
+
+      contentArea.querySelectorAll("[data-edit-page]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const page = pagesCache.find((p) => String(p.id) === String(btn.dataset.editPage));
+          if (!page) return;
+          openFormModal({
+            heading: "Edit Page",
+            showTitle: true,
+            showContent: true,
+            titleValue: page.title || "",
+            contentValue: page.content || "",
+            onSubmit: async ({ title, content }) => {
+              const { error } = await db
+                .from("pages")
+                .update({ title: title || "Untitled Page", content })
+                .eq("id", page.id);
+              if (error) throw new Error(`Error updating page: ${error.message}`);
+              await loadPages(activeBook);
+            }
+          });
+        });
+      });
+
+      contentArea.querySelectorAll("[data-delete-page]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const page = pagesCache.find((p) => String(p.id) === String(btn.dataset.deletePage));
+          if (!page) return;
+          openConfirmModal(
+            "Delete Page",
+            `Delete "${page.title || "this page"}"?`,
+            async () => {
+              const { error } = await db.from("pages").delete().eq("id", page.id);
+              if (error) throw new Error(`Error deleting page: ${error.message}`);
+              await loadPages(activeBook);
+            }
+          );
+        });
+      });
+    }
+
+    async function createPage(title, content) {
+      if (!activeBook) return;
+      const { error } = await db.from("pages").insert([
+        {
+          book_id: activeBook.id,
+          title: title || `Page ${pagesCache.length + 1}`,
+          content: content || ""
+        }
+      ]);
+      if (error) throw new Error(`Error creating page: ${error.message}`);
+      await loadPages(activeBook);
+    }
+
+    function handleAddTrigger() {
+      if (!activeBook) {
+        openFormModal({
+          heading: "New Book",
+          showTitle: true,
+          showContent: false,
+          titleValue: "",
+          onSubmit: async ({ title }) => createBook(title)
+        });
+      } else {
+        openFormModal({
+          heading: "New Page",
+          showTitle: true,
+          showContent: true,
+          titleValue: `Page ${pagesCache.length + 1}`,
+          contentValue: "",
+          onSubmit: async ({ title, content }) => createPage(title, content)
+        });
+      }
+    }
+
+    backBtn.addEventListener("click", loadBooks);
+    newItemBtn.addEventListener("click", handleAddTrigger);
+    fabBtn.addEventListener("click", handleAddTrigger);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("Service worker registration failed:", err);
+        });
+      });
+    }
+
+    loadBooks();
+  </script>
+</body>
+</html>
